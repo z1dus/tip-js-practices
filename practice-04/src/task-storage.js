@@ -1,0 +1,7 @@
+export const STORAGE_VERSION=1;
+const priorities=new Set(["low","medium","high"]);
+function clone(tasks){return tasks.map(t=>({...t}));}
+export function isValidTaskList(value){if(!Array.isArray(value))return false;const ids=new Set();return value.every(t=>t&&typeof t==="object"&&Number.isSafeInteger(t.id)&&t.id>0&&!ids.has(t.id)&&typeof t.title==="string"&&t.title.trim().length>0&&t.title.trim().length<=100&&typeof t.completed==="boolean"&&priorities.has(t.priority)&&(ids.add(t.id),true));}
+export function loadTasks(storage,key,fallbackTasks){const fallback=()=>clone(fallbackTasks);try{const raw=storage.getItem(key);if(raw===null)return {ok:true,source:"initial",tasks:fallback()};const parsed=JSON.parse(raw);if(!parsed||parsed.version!==STORAGE_VERSION||!isValidTaskList(parsed.tasks))throw new Error("Сохранённые данные имеют неверную версию или структуру.");return {ok:true,source:"storage",tasks:clone(parsed.tasks)};}catch(e){return {ok:false,source:"fallback",tasks:fallback(),error:`Не удалось прочитать сохранённые данные: ${e.message}`};}}
+export function saveTasks(storage,key,tasks){try{if(!isValidTaskList(tasks))return {ok:false,error:"Некорректный список задач; сохранение отменено."};storage.setItem(key,JSON.stringify({version:STORAGE_VERSION,tasks}));return {ok:true};}catch(e){return {ok:false,error:`Не удалось сохранить данные: ${e.message}`};}}
+export function removeSavedTasks(storage,key){try{storage.removeItem(key);return {ok:true};}catch(e){return {ok:false,error:`Не удалось удалить сохранённые данные: ${e.message}`};}}
